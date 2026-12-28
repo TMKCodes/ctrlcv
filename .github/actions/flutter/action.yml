@@ -1,0 +1,21 @@
+name: Set up Flutter
+description: Gets the exact Flutter version from its own repository, on any system.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        folder="$RUNNER_TEMP/flutter"
+        git clone -q -c advice.detachedHead=false --depth 1 -b "$FLUTTER_VERSION" \
+          https://github.com/flutter/flutter.git "$folder"
+        commit=$(git -C "$folder" rev-parse HEAD)
+        if [ "$commit" != "$FLUTTER_COMMIT" ]; then
+          echo "::error::Flutter $FLUTTER_VERSION is $commit instead of $FLUTTER_COMMIT"
+          exit 1
+        fi
+        echo "$folder/bin" >> "$GITHUB_PATH"
+        export PATH="$folder/bin:$PATH"
+        flutter config --no-analytics > /dev/null
+        flutter --version
+        flutter pub get --enforce-lockfile
